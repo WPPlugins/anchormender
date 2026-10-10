@@ -1,0 +1,14 @@
+{
+  "name": "anchormender",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Anchormender WordPress plugin admin and editor bundles.",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "wp-scripts build",
+    "start": "wp-scripts start"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^30.0.0"
+  }
+}
