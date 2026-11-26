@@ -55,7 +55,8 @@ class LinkAudit {
 		if ( is_array( $rm ) && in_array( 'noindex', $rm, true ) ) {
 			return true;
 		}
-		if ( '1' === (string) get_post_meta( $post_id, '_seopress_robots_index', true ) ) {
+		// SEOPress saves its "noindex" checkbox as 'yes'.
+		if ( in_array( (string) get_post_meta( $post_id, '_seopress_robots_index', true ), array( 'yes', '1' ), true ) ) {
 			return true;
 		}
 		return (bool) apply_filters( 'anchormender_is_noindex', false, $post_id );

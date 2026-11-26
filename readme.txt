@@ -2,9 +2,9 @@
 Contributors: emtiazzahid
 Tags: internal links, internal linking, orphan pages, link suggestions, link building
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -57,6 +57,11 @@ Off by default. On WordPress 7.0 and later it uses the AI provider you connect u
 * [Faultwright](https://wordpress.org/plugins/faultwright/): PHP errors, JavaScript errors, failed cron jobs, emails and updates on one timeline
 * [Stalemender](https://wordpress.org/plugins/stalemender/): content audit that gives every post a Freshness Score (0–100) and tells you why
 * [Waymender](https://wordpress.org/plugins/waymender/): finds broken links without hammering your server, logs 404s and fixes both in one click
+* [Repeatwright](https://wordpress.org/plugins/repeatwright/): RFM customer segments, repeat rate, LTV and cohort retention from your own WooCommerce orders
+* [Hoverbuy](https://wordpress.org/plugins/hoverbuy-sticky-add-to-cart-bar-for-woocommerce/): sticky add to cart bar with image, price and quantity once the real button scrolls away, variable products included
+* [Dynafield](https://wordpress.org/plugins/dynafield-custom-field-dynamic-tags-for-elementor/): ACF, Pods, Meta Box and post meta as dynamic tags in free Elementor: text, link, image, number, colour and date
+* [Shipeach](https://wordpress.org/plugins/shipeach-per-product-shipping-for-woocommerce/): shipping cost per product and per variation, by country, state or postcode, as its own method or added to other rates
+* [Bloatwright](https://wordpress.org/plugins/bloatwright/): PHP time, database queries, front-end assets, autoloaded options and cron load of every plugin, measured on real pages
 
 == External services ==
 
@@ -119,7 +124,7 @@ Suggestions work in the block editor sidebar and in the classic editor box. Post
 
 Posts and pages by default; add any public post type under Settings → Indexing.
 
-= Does it work with Yoast SEO or Rank Math? =
+= Does it work with Yoast SEO, Rank Math or SEOPress? =
 
 Yes. Anchormender reads their noindex flags for the audit.
 
@@ -153,6 +158,9 @@ Anyone who can edit a post sees suggestions for that post. The report, bulk and 
 6. AI rerank with a token estimate before anything is sent.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: the link audit now recognises posts set to noindex in SEOPress.
 
 = 1.0.0 =
 * Initial release.
