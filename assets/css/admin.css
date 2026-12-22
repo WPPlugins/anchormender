@@ -89,3 +89,10 @@
 .anchormender-classic-anchor { margin: 4px 0; }
 .anchormender-classic-msg { margin-top: 4px; }
 .anchormender-classic-msg.anchormender-error { color: #b32d2e; font-size: 12px; }
+/* Target keywords */
+.anchormender-pill--keyword { background: #eef4fb; color: #135e96; }
+.anchormender-keywords__count { font-size: 12px; color: #646970; margin: 4px 0 8px; }
+.anchormender-keywords__count.is-over { color: #b32d2e; }
+.anchormender-classic-keywords { border-top: 1px solid #f0f0f1; margin-top: 8px; padding-top: 4px; }
+#anchormender-classic .anchormender-error { color: #b32d2e; font-size: 12px; }
+#anchormender-classic-keywords-msg { display: block; margin-top: 6px; }

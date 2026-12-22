@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION = '1.0.1';
+	const VERSION = '1.1.0';
 
 	/**
 	 * Table name.
@@ -32,7 +32,7 @@ final class Schema {
 	 * @return string[]
 	 */
 	public static function tables(): array {
-		return array( self::table( 'docs' ), self::table( 'terms' ), self::table( 'postings' ), self::table( 'links' ), self::table( 'skips' ), self::table( 'bulk_jobs' ), self::table( 'ai_usage' ) );
+		return array( self::table( 'docs' ), self::table( 'terms' ), self::table( 'postings' ), self::table( 'links' ), self::table( 'skips' ), self::table( 'bulk_jobs' ), self::table( 'ai_usage' ), self::table( 'keywords' ) );
 	}
 
 	/**
@@ -49,6 +49,9 @@ final class Schema {
 		$skips    = self::table( 'skips' );
 		$jobs     = self::table( 'bulk_jobs' );
 		$usage    = self::table( 'ai_usage' );
+		$keywords = self::table( 'keywords' );
+		// Binary collation on the normalised phrase, so "cafe" and "café" are different keys.
+		$bin = $wpdb->charset ? ' CHARACTER SET ' . $wpdb->charset . ' COLLATE ' . $wpdb->charset . '_bin' : '';
 
 		dbDelta(
 			"CREATE TABLE {$docs} (
@@ -111,6 +114,15 @@ CREATE TABLE {$usage} (
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   KEY created (created_at)
+) {$charset};
+CREATE TABLE {$keywords} (
+  post_id bigint(20) unsigned NOT NULL,
+  phrase varchar(80) NOT NULL DEFAULT '',
+  phrase_norm varchar(80){$bin} NOT NULL DEFAULT '',
+  lang varchar(10) NOT NULL DEFAULT '',
+  position tinyint(3) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY  (post_id, phrase_norm),
+  KEY lang (lang)
 ) {$charset};"
 		);
 		update_option( 'anchormender_db_version', self::VERSION );

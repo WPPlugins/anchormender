@@ -28,6 +28,7 @@ export default function Settings() {
 			delete body.connectors_url;
 			delete body.available_post_types;
 			delete body.available_taxonomies;
+			delete body.keywords;
 			setS( await api.post( '/settings', body ) );
 			setAiKey( '' );
 			setNotice( { status: 'success', text: __( 'Settings saved.', 'anchormender' ) } );
@@ -66,6 +67,18 @@ export default function Settings() {
 						</div>
 						<ToggleControl label={ __( 'Refresh block editor sidebar suggestions automatically while writing', 'anchormender' ) } checked={ !! s.auto_refresh } onChange={ ( v ) => set( 'auto_refresh', v ) } __nextHasNoMarginBottom />
 						<TextareaControl label={ __( 'Extra stop-words (comma or newline separated)', 'anchormender' ) } value={ s.extra_stopwords } onChange={ ( v ) => set( 'extra_stopwords', v ) } rows={ 3 } __nextHasNoMarginBottom />
+						<h3>{ __( 'Target keywords', 'anchormender' ) }</h3>
+						<p className="description">{ __( 'Editors can give each post up to 10 target keywords in the editor. When another post contains one of those exact phrases, that link is suggested first, with the phrase as the anchor.', 'anchormender' ) }</p>
+						{ s.keywords && s.keywords.over_limit && (
+							<Notice status="warning" isDismissible={ false }>
+								{ sprintf(
+									/* translators: 1: number of target keyword phrases, 2: number scanned. */
+									__( 'Your site has %1$d target keyword phrases in one language. Only the phrases of the most recently modified posts, %2$d phrases, are looked for in post text.', 'anchormender' ),
+									s.keywords.max_phrases,
+									s.keywords.scan_limit
+								) }
+							</Notice>
+						) }
 					</>
 				) }
 				{ tab === 'ai' && (

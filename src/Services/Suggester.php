@@ -8,6 +8,7 @@
 namespace Anchormender\Services;
 
 use Anchormender\Db\DocRepository;
+use Anchormender\Db\KeywordRepository;
 use Anchormender\Db\LinkRepository;
 use Anchormender\Db\SkipRepository;
 
@@ -54,20 +55,38 @@ class Suggester {
 	private $settings;
 
 	/**
+	 * Target keyword matching (null: keywords off).
+	 *
+	 * @var KeywordMatcher|null
+	 */
+	private $keyword_matcher;
+
+	/**
+	 * Target keywords.
+	 *
+	 * @var KeywordRepository|null
+	 */
+	private $keywords;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param DocRepository  $docs Docs.
-	 * @param LinkRepository $links Links.
-	 * @param SkipRepository $skips Skips.
-	 * @param Indexer        $indexer Indexer.
-	 * @param Settings       $settings Settings.
+	 * @param DocRepository          $docs Docs.
+	 * @param LinkRepository         $links Links.
+	 * @param SkipRepository         $skips Skips.
+	 * @param Indexer                $indexer Indexer.
+	 * @param Settings               $settings Settings.
+	 * @param KeywordMatcher|null    $keyword_matcher Target keyword matching.
+	 * @param KeywordRepository|null $keywords Target keywords.
 	 */
-	public function __construct( DocRepository $docs, LinkRepository $links, SkipRepository $skips, Indexer $indexer, Settings $settings ) {
-		$this->docs     = $docs;
-		$this->links    = $links;
-		$this->skips    = $skips;
-		$this->indexer  = $indexer;
-		$this->settings = $settings;
+	public function __construct( DocRepository $docs, LinkRepository $links, SkipRepository $skips, Indexer $indexer, Settings $settings, ?KeywordMatcher $keyword_matcher = null, ?KeywordRepository $keywords = null ) {
+		$this->docs            = $docs;
+		$this->links           = $links;
+		$this->skips           = $skips;
+		$this->indexer         = $indexer;
+		$this->settings        = $settings;
+		$this->keyword_matcher = $keyword_matcher;
+		$this->keywords        = $keywords;
 	}
 
 	/**
@@ -95,16 +114,57 @@ class Suggester {
 	/**
 	 * Suggest targets for a source post.
 	 *
+	 * Target-keyword suggestions (other posts' phrases found in the source's linkable text) come first,
+	 * longest phrase first, and carry keyword => true, the phrase and a ready placement whose anchor is the
+	 * phrase as written in the source. Similarity suggestions follow; a target suggested by keyword is not
+	 * repeated among them. Both obey the same exclusions.
+	 *
 	 * @param \WP_Post $post Source (content may be a live snapshot).
-	 * @param array    $opts limit, min_score (0-100), exclude (ids), include_linked.
-	 * @return array[] target_id, score (0-100), title, permalink, shared_terms, reasons.
+	 * @param array    $opts limit, min_score (0-100, similarity only), exclude (ids), include_linked, keywords (bool, default true).
+	 * @return array[] target_id, score (0-100), title, permalink, shared_terms, reasons, keyword; keyword suggestions add phrase and placement.
 	 */
 	public function suggest( \WP_Post $post, array $opts = array() ): array {
-		$limit = (int) ( $opts['limit'] ?? $this->settings->get( 'max_suggestions', 15 ) );
-		$min   = (float) ( $opts['min_score'] ?? $this->settings->get( 'min_score', 12 ) ) / 100;
-		$lang  = Language::of_post( $post->ID > 0 ? $post->ID : 0 );
-		$lang  = $post->ID > 0 ? $lang : substr( get_locale(), 0, 2 );
-		$q     = $this->query_vector( $post, $lang );
+		$limit   = (int) ( $opts['limit'] ?? $this->settings->get( 'max_suggestions', 15 ) );
+		$lang    = Language::of_post( $post->ID > 0 ? $post->ID : 0 );
+		$lang    = $post->ID > 0 ? $lang : substr( get_locale(), 0, 2 );
+		$exclude = array_map( 'intval', (array) ( $opts['exclude'] ?? array() ) );
+		$exclude = array_merge( $exclude, array( (int) $post->ID ), $this->skips->for_post( (int) $post->ID ), array_map( 'intval', (array) $this->settings->get( 'excluded_ids', array() ) ) );
+		$never   = array_map( 'intval', (array) get_post_meta( (int) $post->ID, '_anchormender_no_link_to', true ) );
+		$exclude = array_merge( $exclude, $never );
+		if ( empty( $opts['include_linked'] ) && $post->ID > 0 ) {
+			$exclude = array_merge( $exclude, $this->links->targets_of( (int) $post->ID ) );
+		}
+		$keyword = ( $opts['keywords'] ?? true ) ? $this->keyword_suggestions( $post, $lang, $exclude ) : array();
+		$taken   = array_column( $keyword, 'target_id' );
+		$scored  = array();
+		foreach ( $this->similar( $post, $lang, $exclude, $opts ) as $s ) {
+			if ( ! in_array( (int) $s['target_id'], $taken, true ) ) {
+				$s['keyword'] = false;
+				$scored[]     = $s;
+			}
+		}
+		$out = array();
+		foreach ( array_slice( array_merge( $keyword, $scored ), 0, max( 1, $limit ) ) as $s ) {
+			$s['title']     = get_the_title( $s['target_id'] );
+			$s['permalink'] = get_permalink( $s['target_id'] );
+			$s['post_type'] = get_post_type( $s['target_id'] );
+			$out[]          = $s;
+		}
+		return $out;
+	}
+
+	/**
+	 * Similarity candidates (cosine over tf-idf plus boosts), best first, after the anchormender_candidates filter.
+	 *
+	 * @param \WP_Post $post Source.
+	 * @param string   $lang Language.
+	 * @param int[]    $exclude Ids to leave out.
+	 * @param array    $opts Options (min_score).
+	 * @return array[]
+	 */
+	private function similar( \WP_Post $post, string $lang, array $exclude, array $opts ): array {
+		$min = (float) ( $opts['min_score'] ?? $this->settings->get( 'min_score', 12 ) ) / 100;
+		$q   = $this->query_vector( $post, $lang );
 		if ( ! $q['vector'] ) {
 			return array();
 		}
@@ -117,8 +177,8 @@ class Suggester {
 			$qv[ $term ] = $tf * log( 1 + $n / $d );
 		}
 		arsort( $qv );
-		$top     = array_slice( array_keys( $qv ), 0, 40 );
-		$qnorm   = sqrt(
+		$top   = array_slice( array_keys( $qv ), 0, 40 );
+		$qnorm = sqrt(
 			array_sum(
 				array_map(
 					static function ( $v ) {
@@ -128,14 +188,7 @@ class Suggester {
 				)
 			)
 		);
-		$cands   = $this->docs->candidates( $top, 2, 500, Language::multilingual() ? $lang : '' );
-		$exclude = array_map( 'intval', (array) ( $opts['exclude'] ?? array() ) );
-		$exclude = array_merge( $exclude, array( (int) $post->ID ), $this->skips->for_post( (int) $post->ID ), array_map( 'intval', (array) $this->settings->get( 'excluded_ids', array() ) ) );
-		$never   = array_map( 'intval', (array) get_post_meta( (int) $post->ID, '_anchormender_no_link_to', true ) );
-		$exclude = array_merge( $exclude, $never );
-		if ( empty( $opts['include_linked'] ) && $post->ID > 0 ) {
-			$exclude = array_merge( $exclude, $this->links->targets_of( (int) $post->ID ) );
-		}
+		$cands = $this->docs->candidates( $top, 2, 500, Language::multilingual() ? $lang : '' );
 		$cands = array_diff_key( $cands, array_flip( $exclude ) );
 		if ( ! $cands ) {
 			return array();
@@ -195,15 +248,56 @@ class Suggester {
 				return $b['score'] <=> $a['score'] ?: $a['target_id'] <=> $b['target_id'];
 			}
 		);
-		$scored = (array) apply_filters( 'anchormender_candidates', $scored, $post );
-		$out    = array();
-		foreach ( array_slice( $scored, 0, max( 1, $limit ) ) as $s ) {
-			$s['title']     = get_the_title( $s['target_id'] );
-			$s['permalink'] = get_permalink( $s['target_id'] );
-			$s['post_type'] = get_post_type( $s['target_id'] );
-			$out[]          = $s;
+		return (array) apply_filters( 'anchormender_candidates', $scored, $post );
+	}
+
+	/**
+	 * Keyword suggestions for a source: one per target (its longest matching phrase), exclusions applied.
+	 *
+	 * @param \WP_Post $post Source.
+	 * @param string   $lang Language.
+	 * @param int[]    $exclude Ids to leave out.
+	 * @return array[]
+	 */
+	private function keyword_suggestions( \WP_Post $post, string $lang, array $exclude ): array {
+		if ( ! $this->keyword_matcher ) {
+			return array();
 		}
-		return $out;
+		$out = array();
+		foreach ( $this->keyword_matcher->find( $post, (string) $post->post_content, $lang ) as $hit ) {
+			$id = (int) $hit['target_id'];
+			if ( isset( $out[ $id ] ) || in_array( $id, $exclude, true ) || '1' === (string) get_post_meta( $id, '_anchormender_never_suggest', true ) ) {
+				continue;
+			}
+			$out[ $id ] = self::keyword_item( $id, $hit );
+		}
+		return array_values( $out );
+	}
+
+	/**
+	 * Suggestion entry for a keyword hit.
+	 *
+	 * @param int   $id Target id (or source id for link-from entries).
+	 * @param array $hit KeywordMatcher hit.
+	 */
+	private static function keyword_item( int $id, array $hit ): array {
+		return array(
+			'target_id'    => $id,
+			'score'        => 100,
+			'cosine'       => 0.0,
+			'shared_terms' => array(),
+			'title_terms'  => array(),
+			'reasons'      => array( 'keyword' ),
+			'keyword'      => true,
+			'phrase'       => (string) $hit['phrase'],
+			'placement'    => array(
+				'paragraph_index' => (int) $hit['paragraph'],
+				'paragraph_hash'  => (string) $hit['paragraph_hash'],
+				'sentence'        => (string) $hit['sentence'],
+				'anchor'          => (string) $hit['anchor'],
+				'score'           => 1.0,
+			),
+		);
 	}
 
 	/**
@@ -215,16 +309,24 @@ class Suggester {
 	 * @param int      $limit Limit.
 	 */
 	public function link_from( \WP_Post $post, int $limit = 10 ): array {
+		$out   = $this->keyword_sources( $post, $limit );
+		$taken = array_column( $out, 'source_id' );
+		if ( count( $out ) >= $limit ) {
+			return $out;
+		}
 		$cands = $this->suggest(
 			$post,
 			array(
 				'limit'          => $limit * 3,
 				'include_linked' => true,
+				'keywords'       => false,
 			)
 		);
-		$out   = array();
 		foreach ( $cands as $c ) {
 			$source = (int) $c['target_id'];
+			if ( in_array( $source, $taken, true ) ) {
+				continue;
+			}
 			if ( in_array( (int) $post->ID, $this->links->targets_of( $source ), true ) ) {
 				continue; // Already links here.
 			}
@@ -239,6 +341,63 @@ class Suggester {
 			if ( count( $out ) >= $limit ) {
 				break;
 			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Posts whose linkable text contains one of this post's target keywords, longest phrase first.
+	 *
+	 * Sources that already link here, never link here, skipped this post or are built with a page builder
+	 * are left out, as are all sources when this post is set to never be suggested.
+	 *
+	 * @param \WP_Post $post Target.
+	 * @param int      $limit Limit.
+	 * @return array[] source_id, target_id (the source, for callers of suggest()), score, keyword, phrase, placement.
+	 */
+	private function keyword_sources( \WP_Post $post, int $limit ): array {
+		if ( ! $this->keyword_matcher || ! $this->keywords || $post->ID < 1 || '1' === (string) get_post_meta( (int) $post->ID, '_anchormender_never_suggest', true ) ) {
+			return array();
+		}
+		$phrases = KeywordMatcher::filter_phrases( $this->keywords->for_post( (int) $post->ID ), (int) $post->ID );
+		if ( ! $phrases ) {
+			return array();
+		}
+		$entries = array();
+		foreach ( $phrases as $phrase ) {
+			$entries[] = array(
+				'target_id' => (int) $post->ID,
+				'phrase'    => $phrase,
+			);
+		}
+		$lang  = Language::multilingual() ? Language::of_post( (int) $post->ID ) : '';
+		$found = array();
+		foreach ( $this->keywords->posts_containing( $phrases, (int) $post->ID, $lang, max( 50, $limit * 5 ) ) as $order => $source ) {
+			if ( in_array( (int) $post->ID, $this->links->targets_of( $source ), true )
+				|| in_array( (int) $post->ID, array_map( 'intval', (array) get_post_meta( $source, '_anchormender_no_link_to', true ) ), true )
+				|| in_array( (int) $post->ID, $this->skips->for_post( $source ), true )
+				|| Builders::is_builder_post( $source ) ) {
+				continue;
+			}
+			$hits = $this->keyword_matcher->scan( (string) get_post_field( 'post_content', $source ), $entries );
+			if ( ! $hits ) {
+				continue;
+			}
+			$item              = self::keyword_item( $source, $hits[0] );
+			$item['source_id'] = $source;
+			$item['_order']    = array( mb_strlen( (string) $hits[0]['phrase'], 'UTF-8' ), $order );
+			$found[]           = $item;
+		}
+		usort(
+			$found,
+			static function ( $a, $b ) {
+				return $b['_order'][0] <=> $a['_order'][0] ?: $a['_order'][1] <=> $b['_order'][1];
+			}
+		);
+		$out = array();
+		foreach ( array_slice( $found, 0, max( 1, $limit ) ) as $item ) {
+			unset( $item['_order'] );
+			$out[] = $item;
 		}
 		return $out;
 	}

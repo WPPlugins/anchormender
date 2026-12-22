@@ -4,7 +4,7 @@ Tags: internal links, internal linking, orphan pages, link suggestions, link bui
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,7 @@ https://www.youtube.com/watch?v=ej04XJITkSA
 = In the editor =
 
 * **Block editor sidebar**: lists related posts, each with the sentence in your draft that fits best and the proposed anchor phrase highlighted in it. **Insert** links the first occurrence of the anchor in the paragraph that holds that sentence, using the editor's own link format, so it looks exactly like a link you added by hand. **Change the anchor** before inserting, or **Skip** a suggestion so it stops showing for this post.
+* **Target keywords**: give a post up to 10 phrases (2–80 characters each) that you want it linked with, in the "Target keywords" panel of the block editor sidebar or the classic editor box. When another post contains one of those phrases in a paragraph, Anchormender suggests the link with that exact phrase as the anchor, labelled "Target keyword" and listed before the ordinary suggestions, even when the two posts are not otherwise related. Matching is literal: case-insensitive and on whole words, but with no stemming or synonyms, so "hosting cost" does not match "hosting costs" (add both if you want both). Phrases in headings, existing links, code and buttons are ignored, as is a paragraph that already holds "Max links per paragraph" links. Target-keyword suggestions also show up in "Link from other posts on the same topic", when fixing an orphan, in bulk linking and in `wp anchormender suggest`. Nothing is linked automatically; you still press Insert or apply the batch.
 * **Link from other posts on the same topic** (block editor sidebar): find published posts on the same topic that could link *to* the one you are editing and add the link in one of them with "Add link in that post", without leaving the editor. That other post is saved right away; a revision is saved when the post type supports revisions.
 * **Classic editor meta box**: lists related posts with the target title, a relevance score and an editable anchor, with **Insert** and **Skip** for each and a **Refresh** button. Insert links the anchor in the paragraph the suggestion was made for, in the text currently in the editor, following the same rules as bulk linking (see "Built to be light"). In classic HTML, when no paragraph matches (the suggestion came without a matching sentence, or you edited that paragraph since), it falls back to the first suitable occurrence of the anchor; if the anchor cannot be placed it says so and adds nothing.
 * Insert in the sidebar or the meta box only changes the post in the editor. Nothing is saved until you save the post.
@@ -45,11 +46,12 @@ Off by default. On WordPress 7.0 and later it uses the AI provider you connect u
 * Never places links inside headings, existing links, code or buttons
 * Bulk linking, "Add link in that post", fixing an orphan from the report and Insert in the classic editor box only link a paragraph that has fewer links than "Max links per paragraph" (1 by default, so a paragraph that already has a link is left alone). Insert in the block editor sidebar links the paragraph of the suggestion you click and does not count the links already in it.
 * Polylang and WPML aware: suggestions stay within the post's language
-* WP-CLI: `wp anchormender index rebuild|status|update`, `wp anchormender report [all|orphans|low]`, `wp anchormender suggest <id>`
+* WP-CLI: `wp anchormender index rebuild|status|update`, `wp anchormender report [all|orphans|low]`, `wp anchormender suggest <id>`, `wp anchormender keywords list|clear <id>`, `wp anchormender keywords set <id> <phrase>...`, `wp anchormender keywords import-seo [--dry-run]`
+* Target keywords are looked for in post text up to 5,000 phrases per language; past that, only the phrases of the most recently modified posts are used and Settings → Suggestions says so (filter `anchormender_keyword_scan_limit`)
 
 = Hooks for developers =
 
-`anchormender_capability`, `anchormender_excluded_post_types`, `anchormender_exclude_post`, `anchormender_index_text`, `anchormender_stopwords`, `anchormender_post_language`, `anchormender_candidates`, `anchormender_before_insert`, `anchormender_after_insert`, `anchormender_generic_anchors`, `anchormender_index_on_save`, `anchormender_batch_time_budget`, `anchormender_after_index`, `anchormender_is_builder_post`.
+`anchormender_capability`, `anchormender_excluded_post_types`, `anchormender_exclude_post`, `anchormender_index_text`, `anchormender_stopwords`, `anchormender_post_language`, `anchormender_candidates`, `anchormender_before_insert`, `anchormender_after_insert`, `anchormender_generic_anchors`, `anchormender_index_on_save`, `anchormender_batch_time_budget`, `anchormender_after_index`, `anchormender_is_builder_post`, `anchormender_target_keywords` (a post's target keywords before they are matched, with the post ID), `anchormender_keyword_scan_limit` (target-keyword phrases scanned per language, 5,000 by default).
 
 = More plugins by Emtiaz Zahid =
 
@@ -93,7 +95,7 @@ Anchormender bundles Action Scheduler for background indexing; it makes requests
 
 == Privacy ==
 
-Anchormender keeps a search index of your published posts and pages in its own database tables. For each post it stores stemmed keywords derived from its title, headings, taxonomy terms and text, with their weights, plus the post's language, word count and a checksum of its content; it does not store the full text. It also stores the internal links between posts with their anchor text, which links it added, the suggestions skipped for each post and who skipped them, bulk-linking jobs, and the token counts of AI rerank calls. For each job it records the user who started it and the links the job added (post, target URL and anchor text), which Undo removes again, and the ids of the revisions WordPress saved (a revision is saved when the post type supports revisions), so you can also restore one of those revisions by hand. Nothing about your visitors is stored and no cookies are set.
+Anchormender keeps a search index of your published posts and pages in its own database tables. For each post it stores stemmed keywords derived from its title, headings, taxonomy terms and text, with their weights, plus the post's language, word count and a checksum of its content; it does not store the full text. It also stores the target keywords editors enter for a post (the phrases, the post they belong to and its language; these are kept for drafts too, and removed when the post is deleted or leaves the index), the internal links between posts with their anchor text, which links it added, the suggestions skipped for each post and who skipped them, bulk-linking jobs, and the token counts of AI rerank calls. For each job it records the user who started it and the links the job added (post, target URL and anchor text), which Undo removes again, and the ids of the revisions WordPress saved (a revision is saved when the post type supports revisions), so you can also restore one of those revisions by hand. Nothing about your visitors is stored and no cookies are set.
 
 Nothing leaves your site unless you turn on the optional AI rerank, with a provider connected under Settings → Connectors or your own API key; what is sent is listed under External services. The bundled Action Scheduler only talks to your own site.
 
@@ -126,7 +128,11 @@ Posts and pages by default; add any public post type under Settings → Indexing
 
 = Does it work with Yoast SEO, Rank Math or SEOPress? =
 
-Yes. Anchormender reads their noindex flags for the audit.
+Yes. Anchormender reads their noindex flags for the audit. To start your target keywords from the focus keyphrases you already set, run `wp anchormender keywords import-seo` once (add `--dry-run` to see what it would do first). It copies Yoast SEO's focus keyphrase and Rank Math's focus keywords into posts that have no target keywords yet; after that Anchormender does not read them again.
+
+= Can I choose the anchor text for a post? =
+
+Yes. Open the post, add the phrases you want it linked with under "Target keywords" (block editor sidebar or classic editor box, up to 10) and save them. From then on, when another post contains one of those exact phrases, the suggestion to link it to your post comes first and uses that phrase, as written in the other post, as the anchor. You can also set them with `wp anchormender keywords set <id> "phrase one" "phrase two"`. Matching is case-insensitive and on whole words, with no stemming: "hosting cost" does not match "hosting costs", so add both if you want both. A phrase that contains "&" is not matched in this version.
 
 = Does the plugin send anything to its author? =
 
@@ -156,8 +162,15 @@ Anyone who can edit a post sees suggestions for that post. The report, bulk and 
 4. Bulk linking: review every proposal before applying.
 5. The existing-link audit.
 6. AI rerank with a token estimate before anything is sent.
+7. Target keyword suggestions listed first, with the phrase highlighted in its sentence and used as the anchor.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: target keywords. Give a post up to 10 phrases you want it linked with. When another post contains one of them, Anchormender suggests the link with that exact phrase as the anchor, ahead of the ordinary suggestions, in the block editor sidebar, the classic editor box, "Link from other posts", "Fix an orphan" and bulk linking.
+* New: `wp anchormender keywords list|set|clear|import-seo`. `import-seo` copies the focus keyphrase from Yoast SEO or Rank Math into posts that have no keywords yet.
+* New: `anchormender_target_keywords` and `anchormender_keyword_scan_limit` filters.
+* Fix: inserting a link no longer splits a word in scripts that use combining marks, such as Bangla.
 
 = 1.0.1 =
 * Fix: the link audit now recognises posts set to noindex in SEOPress.

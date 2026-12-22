@@ -17,6 +17,7 @@ use Anchormender\Ai\Client as AiClient;
 use Anchormender\Cli\Commands;
 use Anchormender\Db\BulkJobRepository;
 use Anchormender\Db\DocRepository;
+use Anchormender\Db\KeywordRepository;
 use Anchormender\Db\LinkRepository;
 use Anchormender\Db\Schema;
 use Anchormender\Db\SkipRepository;
@@ -32,6 +33,7 @@ use Anchormender\Rest\SettingsController;
 use Anchormender\Rest\SuggestController;
 use Anchormender\Services\Indexer;
 use Anchormender\Services\Inserter;
+use Anchormender\Services\KeywordMatcher;
 use Anchormender\Services\LinkAudit;
 use Anchormender\Services\LinkGraph;
 use Anchormender\Services\LinkResolver;
@@ -105,11 +107,13 @@ final class Plugin {
 				$extra = preg_split( '/[\s,]+/', (string) $this->get( Settings::class )->get( 'extra_stopwords', '' ), -1, PREG_SPLIT_NO_EMPTY );
 				return new Tokenizer( (array) $extra );
 			case Indexer::class:
-				return new Indexer( $this->get( DocRepository::class ), $this->get( LinkRepository::class ), $this->get( Tokenizer::class ), $this->get( Settings::class ), $this->get( LinkResolver::class ) );
+				return new Indexer( $this->get( DocRepository::class ), $this->get( LinkRepository::class ), $this->get( Tokenizer::class ), $this->get( Settings::class ), $this->get( LinkResolver::class ), $this->get( KeywordRepository::class ) );
 			case Suggester::class:
-				return new Suggester( $this->get( DocRepository::class ), $this->get( LinkRepository::class ), $this->get( SkipRepository::class ), $this->get( Indexer::class ), $this->get( Settings::class ) );
+				return new Suggester( $this->get( DocRepository::class ), $this->get( LinkRepository::class ), $this->get( SkipRepository::class ), $this->get( Indexer::class ), $this->get( Settings::class ), $this->get( KeywordMatcher::class ), $this->get( KeywordRepository::class ) );
 			case SentenceMatcher::class:
 				return new SentenceMatcher( $this->get( Tokenizer::class ), $this->get( Settings::class ) );
+			case KeywordMatcher::class:
+				return new KeywordMatcher( $this->get( KeywordRepository::class ), $this->get( SentenceMatcher::class ), $this->get( Settings::class ) );
 			case Inserter::class:
 				return new Inserter( $this->get( LinkRepository::class ) );
 			case LinkGraph::class:
@@ -186,7 +190,7 @@ final class Plugin {
 	 * Settings saved: rebuild tokenizer-dependent services.
 	 */
 	public function on_settings_saved(): void {
-		unset( $this->services[ Tokenizer::class ], $this->services[ Indexer::class ], $this->services[ Suggester::class ], $this->services[ SentenceMatcher::class ], $this->services[ Inserter::class ], $this->services[ LinkGraph::class ], $this->services[ LinkAudit::class ] );
+		unset( $this->services[ Tokenizer::class ], $this->services[ Indexer::class ], $this->services[ Suggester::class ], $this->services[ SentenceMatcher::class ], $this->services[ Inserter::class ], $this->services[ LinkGraph::class ], $this->services[ LinkAudit::class ], $this->services[ KeywordMatcher::class ] );
 	}
 
 	/**

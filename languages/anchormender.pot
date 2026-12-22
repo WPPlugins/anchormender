@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Anchormender – Internal Link Suggestions, Orphan Post Finder & Bulk Internal Linking 1.0.0\n"
+"Project-Id-Version: Anchormender – Internal Link Suggestions, Orphan Post Finder & Bulk Internal Linking 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/anchormender\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-06T16:20:56+00:00\n"
+"POT-Creation-Date: 2026-12-22T04:22:20+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: anchormender\n"
@@ -41,8 +41,8 @@ msgstr ""
 
 #: src/Admin/Menu.php:34
 #: assets/src/admin/Drawer.js:60
-#: assets/src/editor/index.js:211
-#: assets/src/editor/index.js:212
+#: assets/src/editor/index.js:286
+#: assets/src/editor/index.js:287
 msgid "Anchormender"
 msgstr ""
 
@@ -116,7 +116,7 @@ msgid "AI provider error: %s"
 msgstr ""
 
 #: src/Ai/Client.php:214
-#: src/Rest/SuggestController.php:483
+#: src/Rest/SuggestController.php:602
 msgid "No AI provider that can generate text is connected. Set one up under Settings → Connectors, or choose another provider under Anchormender → Settings → AI assist."
 msgstr ""
 
@@ -125,57 +125,94 @@ msgstr ""
 msgid "The AI provider returned an empty response."
 msgstr ""
 
-#: src/Editor/MetaBox.php:56
+#: src/Editor/MetaBox.php:57
 msgid "Anchormender – internal links"
 msgstr ""
 
-#: src/Editor/MetaBox.php:65
+#: src/Editor/MetaBox.php:67
 msgid "Suggestions use the text currently in the editor, including unsaved changes. They load when the screen opens; click Refresh to update them after editing."
 msgstr ""
 
-#: src/Editor/MetaBox.php:65
-#: assets/src/editor/index.js:216
+#: src/Editor/MetaBox.php:67
+#: assets/src/editor/index.js:291
 msgid "Refresh"
 msgstr ""
 
-#: src/Editor/MetaBox.php:89
-#: assets/src/admin/Drawer.js:73
-#: assets/src/editor/index.js:91
-msgid "Insert"
+#: src/Editor/MetaBox.php:68
+#: assets/src/admin/Settings.js:70
+#: assets/src/editor/index.js:146
+msgid "Target keywords"
 msgstr ""
 
-#: src/Editor/MetaBox.php:90
-#: assets/src/editor/index.js:92
-msgid "Skip"
+#. translators: 1: number of keywords, 2: maximum.
+#: src/Editor/MetaBox.php:70
+#: src/Editor/MetaBox.php:108
+#: assets/src/editor/index.js:160
+#, php-format,js-format
+msgid "%1$d of %2$d"
 msgstr ""
 
-#: src/Editor/MetaBox.php:91
-msgid "Anchor text"
+#: src/Editor/MetaBox.php:72
+msgid "One phrase per line, up to 10. When another post contains one of these exact phrases, Anchormender suggests linking it here with that phrase. “hosting cost” does not match “hosting costs”; add both if you want both."
 msgstr ""
 
-#: src/Editor/MetaBox.php:92
-msgid "No suggestions for this post. Write a bit more and click Refresh."
-msgstr ""
-
-#: src/Editor/MetaBox.php:93
-msgid "The content index is empty. Build it in Anchormender → Report."
-msgstr ""
-
-#: src/Editor/MetaBox.php:94
-msgid "Link inserted. Save the post to keep it."
-msgstr ""
-
-#: src/Editor/MetaBox.php:95
-msgid "The text changed while the link was being added. Nothing was changed; try again."
-msgstr ""
-
-#: src/Editor/MetaBox.php:96
-msgid "The link could not be added."
+#: src/Editor/MetaBox.php:73
+#: assets/src/editor/index.js:165
+msgid "Save keywords"
 msgstr ""
 
 #: src/Editor/MetaBox.php:97
-#: assets/src/editor/index.js:220
+#: assets/src/admin/Drawer.js:73
+#: assets/src/editor/index.js:95
+msgid "Insert"
+msgstr ""
+
+#: src/Editor/MetaBox.php:98
+#: assets/src/editor/index.js:96
+msgid "Skip"
+msgstr ""
+
+#: src/Editor/MetaBox.php:99
+msgid "Anchor text"
+msgstr ""
+
+#: src/Editor/MetaBox.php:100
+msgid "No suggestions for this post. Write a bit more and click Refresh."
+msgstr ""
+
+#: src/Editor/MetaBox.php:101
+msgid "The content index is empty. Build it in Anchormender → Report."
+msgstr ""
+
+#: src/Editor/MetaBox.php:102
+msgid "Link inserted. Save the post to keep it."
+msgstr ""
+
+#: src/Editor/MetaBox.php:103
+msgid "The text changed while the link was being added. Nothing was changed; try again."
+msgstr ""
+
+#: src/Editor/MetaBox.php:104
+msgid "The link could not be added."
+msgstr ""
+
+#: src/Editor/MetaBox.php:105
+#: assets/src/editor/index.js:295
 msgid "This post is built with a page builder, so Anchormender will not insert links into it."
+msgstr ""
+
+#: src/Editor/MetaBox.php:106
+#: assets/src/editor/index.js:16
+msgid "Target keyword"
+msgstr ""
+
+#: src/Editor/MetaBox.php:109
+#: assets/src/editor/index.js:137
+msgid "Keywords saved."
+msgstr ""
+
+#: src/Editor/MetaBox.php:110
+msgid "A post can have at most 10 target keywords."
 msgstr ""
 
 #. translators: %d: maximum number of links added to one post by a bulk job.
@@ -201,39 +238,51 @@ msgstr ""
 msgid "You are not allowed to do that."
 msgstr ""
 
-#: src/Rest/BulkController.php:308
+#: src/Rest/BulkController.php:312
 msgid "Nothing selected."
 msgstr ""
 
-#: src/Rest/BulkController.php:330
-#: src/Rest/BulkController.php:360
+#: src/Rest/BulkController.php:334
+#: src/Rest/BulkController.php:364
 msgid "Job not found."
 msgstr ""
 
 #: src/Rest/ReportController.php:252
 #: src/Rest/ReportController.php:273
-#: src/Rest/SuggestController.php:349
-#: src/Rest/SuggestController.php:439
+#: src/Rest/SuggestController.php:460
+#: src/Rest/SuggestController.php:556
 msgid "Post not found."
 msgstr ""
 
-#: src/Rest/SuggestController.php:115
-#: src/Rest/SuggestController.php:132
-#: src/Rest/SuggestController.php:160
+#: src/Rest/SuggestController.php:117
+#: src/Rest/SuggestController.php:134
+#: src/Rest/SuggestController.php:162
 #: src/Services/Inserter.php:319
 msgid "You cannot edit this post."
 msgstr ""
 
-#: src/Rest/SuggestController.php:479
+#. translators: 1: the rejected phrase, 2: minimum characters, 3: maximum characters.
+#: src/Rest/SuggestController.php:425
+#, php-format
+msgid "“%1$s” cannot be used as a target keyword: a keyword must be %2$d to %3$d characters long."
+msgstr ""
+
+#. translators: %d: maximum number of keywords.
+#: src/Rest/SuggestController.php:435
+#, php-format
+msgid "A post can have at most %d target keywords. Remove some and save again."
+msgstr ""
+
+#: src/Rest/SuggestController.php:598
 msgid "AI assist is off or not set up. Turn it on and choose a provider under Anchormender → Settings → AI assist."
 msgstr ""
 
-#: src/Rest/SuggestController.php:575
+#: src/Rest/SuggestController.php:694
 #: src/Services/Inserter.php:316
 msgid "Source or target post not found."
 msgstr ""
 
-#: src/Rest/SuggestController.php:581
+#: src/Rest/SuggestController.php:700
 #: src/Services/Inserter.php:325
 msgid "This post is set to never link to that target."
 msgstr ""
@@ -426,7 +475,7 @@ msgid "No matching sentence found — open the post to add a link by hand."
 msgstr ""
 
 #: assets/src/admin/Drawer.js:73
-#: assets/src/editor/index.js:90
+#: assets/src/editor/index.js:94
 msgid "Inserted"
 msgstr ""
 
@@ -453,7 +502,7 @@ msgid "Indexing %1$d of %2$d posts…"
 msgstr ""
 
 #: assets/src/admin/IndexBar.js:68
-#: assets/src/editor/index.js:232
+#: assets/src/editor/index.js:307
 msgid "Cancel"
 msgstr ""
 
@@ -624,7 +673,7 @@ msgid "Indexing"
 msgstr ""
 
 #: assets/src/admin/Settings.js:6
-#: assets/src/admin/Settings.js:60
+#: assets/src/admin/Settings.js:61
 msgid "Suggestions"
 msgstr ""
 
@@ -633,229 +682,247 @@ msgid "AI assist"
 msgstr ""
 
 #: assets/src/admin/Settings.js:6
-#: assets/src/admin/Settings.js:95
+#: assets/src/admin/Settings.js:108
 msgid "Advanced"
 msgstr ""
 
-#: assets/src/admin/Settings.js:33
+#: assets/src/admin/Settings.js:34
 msgid "Settings saved."
 msgstr ""
 
-#: assets/src/admin/Settings.js:44
+#: assets/src/admin/Settings.js:45
 msgid "Anchormender settings"
 msgstr ""
 
-#: assets/src/admin/Settings.js:50
+#: assets/src/admin/Settings.js:51
 msgid "What to index and suggest"
 msgstr ""
 
-#: assets/src/admin/Settings.js:52
+#: assets/src/admin/Settings.js:53
 msgid "Exclude post IDs (comma separated)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:53
+#: assets/src/admin/Settings.js:54
 msgid "Exclude posts in term IDs (comma separated)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:54
+#: assets/src/admin/Settings.js:55
 msgid "Index batch size"
 msgstr ""
 
-#: assets/src/admin/Settings.js:55
+#: assets/src/admin/Settings.js:56
 msgid "Rebuild the index from Anchormender → Report after changing post types."
 msgstr ""
 
-#: assets/src/admin/Settings.js:62
+#: assets/src/admin/Settings.js:63
 msgid "Minimum relevance score (1–90)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:63
+#: assets/src/admin/Settings.js:64
 msgid "Suggestions per post"
 msgstr ""
 
-#: assets/src/admin/Settings.js:64
+#: assets/src/admin/Settings.js:65
 msgid "Max links per paragraph"
 msgstr ""
 
-#: assets/src/admin/Settings.js:65
+#: assets/src/admin/Settings.js:66
 msgid "Max links added per post (bulk)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:67
+#: assets/src/admin/Settings.js:68
 msgid "Refresh block editor sidebar suggestions automatically while writing"
 msgstr ""
 
-#: assets/src/admin/Settings.js:68
+#: assets/src/admin/Settings.js:69
 msgid "Extra stop-words (comma or newline separated)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:73
-msgid "AI rerank"
+#: assets/src/admin/Settings.js:71
+msgid "Editors can give each post up to 10 target keywords in the editor. When another post contains one of those exact phrases, that link is suggested first, with the phrase as the anchor."
 msgstr ""
 
-#: assets/src/admin/Settings.js:74
-msgid "Off by default. None of your content is sent until you click “AI rerank” in the block editor sidebar and then Run after seeing the token estimate. Each run sends the title, the headings and up to the first 1,500 characters of text of the post you are editing (unsaved changes included), plus the titles and excerpts (up to 160 characters each) of up to 20 candidate posts, to the provider you choose."
-msgstr ""
-
-#: assets/src/admin/Settings.js:75
-msgid "Enable AI assist"
-msgstr ""
-
+#. translators: 1: number of target keyword phrases, 2: number scanned.
 #: assets/src/admin/Settings.js:76
-msgid "Provider"
-msgstr ""
-
-#: assets/src/admin/Settings.js:76
-msgid "WordPress AI (Settings → Connectors)"
-msgstr ""
-
-#: assets/src/admin/Settings.js:76
-msgid "OpenAI (your own key)"
-msgstr ""
-
-#: assets/src/admin/Settings.js:76
-msgid "Anthropic (your own key)"
-msgstr ""
-
-#: assets/src/admin/Settings.js:76
-msgid "Google Gemini (your own key)"
-msgstr ""
-
-#: assets/src/admin/Settings.js:76
-msgid "OpenAI-compatible endpoint (your own key)"
-msgstr ""
-
-#: assets/src/admin/Settings.js:78
-msgid "Uses the AI provider connected under Settings → Connectors. WordPress picks the provider and model and keeps the API key; Anchormender stores no key for it."
-msgstr ""
-
-#: assets/src/admin/Settings.js:78
-msgid "Open Connectors"
-msgstr ""
-
-#: assets/src/admin/Settings.js:80
-msgid "This option needs WordPress 7.0 or later with AI features available. Choose a provider with your own key instead."
-msgstr ""
-
-#: assets/src/admin/Settings.js:82
-msgid "Base URL"
-msgstr ""
-
-#: assets/src/admin/Settings.js:85
-msgid "Model (blank = provider default)"
+#, js-format
+msgid "Your site has %1$d target keyword phrases in one language. Only the phrases of the most recently modified posts, %2$d phrases, are looked for in post text."
 msgstr ""
 
 #: assets/src/admin/Settings.js:86
+msgid "AI rerank"
+msgstr ""
+
+#: assets/src/admin/Settings.js:87
+msgid "Off by default. None of your content is sent until you click “AI rerank” in the block editor sidebar and then Run after seeing the token estimate. Each run sends the title, the headings and up to the first 1,500 characters of text of the post you are editing (unsaved changes included), plus the titles and excerpts (up to 160 characters each) of up to 20 candidate posts, to the provider you choose."
+msgstr ""
+
+#: assets/src/admin/Settings.js:88
+msgid "Enable AI assist"
+msgstr ""
+
+#: assets/src/admin/Settings.js:89
+msgid "Provider"
+msgstr ""
+
+#: assets/src/admin/Settings.js:89
+msgid "WordPress AI (Settings → Connectors)"
+msgstr ""
+
+#: assets/src/admin/Settings.js:89
+msgid "OpenAI (your own key)"
+msgstr ""
+
+#: assets/src/admin/Settings.js:89
+msgid "Anthropic (your own key)"
+msgstr ""
+
+#: assets/src/admin/Settings.js:89
+msgid "Google Gemini (your own key)"
+msgstr ""
+
+#: assets/src/admin/Settings.js:89
+msgid "OpenAI-compatible endpoint (your own key)"
+msgstr ""
+
+#: assets/src/admin/Settings.js:91
+msgid "Uses the AI provider connected under Settings → Connectors. WordPress picks the provider and model and keeps the API key; Anchormender stores no key for it."
+msgstr ""
+
+#: assets/src/admin/Settings.js:91
+msgid "Open Connectors"
+msgstr ""
+
+#: assets/src/admin/Settings.js:93
+msgid "This option needs WordPress 7.0 or later with AI features available. Choose a provider with your own key instead."
+msgstr ""
+
+#: assets/src/admin/Settings.js:95
+msgid "Base URL"
+msgstr ""
+
+#: assets/src/admin/Settings.js:98
+msgid "Model (blank = provider default)"
+msgstr ""
+
+#: assets/src/admin/Settings.js:99
 #, js-format
 msgid "API key (saved, ends in %s) — enter a new one to replace"
 msgstr ""
 
-#: assets/src/admin/Settings.js:86
+#: assets/src/admin/Settings.js:99
 msgid "API key"
 msgstr ""
 
-#: assets/src/admin/Settings.js:89
+#: assets/src/admin/Settings.js:102
 msgid "Remove saved key"
 msgstr ""
 
-#: assets/src/admin/Settings.js:90
+#: assets/src/admin/Settings.js:103
 #, js-format
 msgid "Last 30 days: %1$d calls, %2$d tokens."
 msgstr ""
 
-#: assets/src/admin/Settings.js:96
+#: assets/src/admin/Settings.js:109
 msgid "Keep data when the plugin is uninstalled"
 msgstr ""
 
-#: assets/src/admin/Settings.js:99
+#: assets/src/admin/Settings.js:112
 msgid "Save settings"
 msgstr ""
 
-#: assets/src/editor/index.js:84
+#: assets/src/editor/index.js:88
 msgid "No sentence matched yet — place the link where it fits."
 msgstr ""
 
-#: assets/src/editor/index.js:87
+#: assets/src/editor/index.js:91
 msgid "anchor:"
 msgstr ""
 
-#: assets/src/editor/index.js:87
+#: assets/src/editor/index.js:91
 msgid "change"
 msgstr ""
 
-#: assets/src/editor/index.js:158
-msgid "Could not find that sentence in the editor — the text may have changed. Refresh suggestions."
+#: assets/src/editor/index.js:151
+msgid "Phrases other posts should link here with"
 msgstr ""
 
 #: assets/src/editor/index.js:162
+msgid "When another post contains one of these exact phrases, Anchormender suggests linking it here with that phrase. “hosting cost” does not match “hosting costs”; add both if you want both."
+msgstr ""
+
+#: assets/src/editor/index.js:233
+msgid "Could not find that sentence in the editor — the text may have changed. Refresh suggestions."
+msgstr ""
+
+#: assets/src/editor/index.js:237
 #, js-format
 msgid "Linked “%1$s” to %2$s. Save to keep it."
 msgstr ""
 
-#: assets/src/editor/index.js:215
+#: assets/src/editor/index.js:290
 #, js-format
 msgid "Suggested links (%d)"
 msgstr ""
 
-#: assets/src/editor/index.js:215
+#: assets/src/editor/index.js:290
 msgid "Suggested links"
 msgstr ""
 
-#: assets/src/editor/index.js:221
+#: assets/src/editor/index.js:296
 msgid "The content index is empty."
 msgstr ""
 
-#: assets/src/editor/index.js:221
+#: assets/src/editor/index.js:296
 msgid "Build it in Anchormender → Report."
 msgstr ""
 
-#: assets/src/editor/index.js:222
+#: assets/src/editor/index.js:297
 msgid "No related posts found yet. Write a bit more and refresh."
 msgstr ""
 
-#: assets/src/editor/index.js:226
+#: assets/src/editor/index.js:301
 msgid "AI rerank…"
 msgstr ""
 
-#: assets/src/editor/index.js:230
+#: assets/src/editor/index.js:305
 #, js-format
 msgid "Sends ~%d tokens to the AI provider connected under Settings → Connectors."
 msgstr ""
 
-#: assets/src/editor/index.js:231
+#: assets/src/editor/index.js:306
 #, js-format
 msgid "Sends ~%1$d tokens to %2$s (≈ $%3$s)."
 msgstr ""
 
-#: assets/src/editor/index.js:232
+#: assets/src/editor/index.js:307
 msgid "Run"
 msgstr ""
 
-#: assets/src/editor/index.js:238
+#: assets/src/editor/index.js:313
 #, js-format
 msgid "Skipped (%d)"
 msgstr ""
 
-#: assets/src/editor/index.js:239
+#: assets/src/editor/index.js:314
 msgid "Restore"
 msgstr ""
 
-#: assets/src/editor/index.js:242
+#: assets/src/editor/index.js:318
 msgid "Link from other posts on the same topic"
 msgstr ""
 
-#: assets/src/editor/index.js:243
+#: assets/src/editor/index.js:319
 msgid "Find posts that could link here"
 msgstr ""
 
-#: assets/src/editor/index.js:244
+#: assets/src/editor/index.js:320
 msgid "Nothing found yet. Publish first so the post is indexed."
 msgstr ""
 
-#: assets/src/editor/index.js:249
+#: assets/src/editor/index.js:326
 msgid "Added"
 msgstr ""
 
-#: assets/src/editor/index.js:249
+#: assets/src/editor/index.js:326
 msgid "Add link in that post"
 msgstr ""

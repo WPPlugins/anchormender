@@ -281,11 +281,13 @@ class ReportController extends BaseController {
 			if ( ! $source ) {
 				continue;
 			}
-			$match   = $this->matcher->match( (string) $source->post_content, $title_terms, (string) $post->post_title, $lang, (array) $c['shared_terms'] );
+			$keyword = ! empty( $c['keyword'] );
+			$match   = $keyword ? $c['placement'] : $this->matcher->match( (string) $source->post_content, $title_terms, (string) $post->post_title, $lang, (array) $c['shared_terms'] );
 			$items[] = array(
 				'source_id' => $source->ID,
 				'title'     => $source->post_title,
 				'score'     => $c['score'],
+				'keyword'   => $keyword,
 				'can_edit'  => current_user_can( 'edit_post', $source->ID ),
 				'edit_link' => get_edit_post_link( $source->ID, 'raw' ),
 				'placement' => $match ? $match : array(

@@ -7,6 +7,7 @@
 
 namespace Anchormender\Editor;
 
+use Anchormender\Db\KeywordRepository;
 use Anchormender\Services\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -62,7 +63,14 @@ class MetaBox {
 	 * @param \WP_Post $post Post.
 	 */
 	public function render( \WP_Post $post ): void {
-		echo '<div id="anchormender-classic" data-post="' . (int) $post->ID . '"><p class="description">' . esc_html__( 'Suggestions use the text currently in the editor, including unsaved changes. They load when the screen opens; click Refresh to update them after editing.', 'anchormender' ) . '</p><p><button type="button" class="button" id="anchormender-classic-refresh">' . esc_html__( 'Refresh', 'anchormender' ) . '</button></p><ul id="anchormender-classic-list"></ul></div>';
+		$keywords = ( new KeywordRepository() )->for_post( (int) $post->ID );
+		echo '<div id="anchormender-classic" data-post="' . (int) $post->ID . '"><p class="description">' . esc_html__( 'Suggestions use the text currently in the editor, including unsaved changes. They load when the screen opens; click Refresh to update them after editing.', 'anchormender' ) . '</p><p><button type="button" class="button" id="anchormender-classic-refresh">' . esc_html__( 'Refresh', 'anchormender' ) . '</button></p><ul id="anchormender-classic-list"></ul>';
+		echo '<div class="anchormender-classic-keywords"><p><label for="anchormender-classic-keywords"><strong>' . esc_html__( 'Target keywords', 'anchormender' ) . '</strong></label> <span class="anchormender-muted" id="anchormender-classic-keywords-count">'
+			/* translators: 1: number of keywords, 2: maximum. */
+			. esc_html( sprintf( __( '%1$d of %2$d', 'anchormender' ), count( $keywords ), KeywordRepository::MAX_PHRASES ) ) . '</span></p>'
+			. '<textarea id="anchormender-classic-keywords" class="widefat" rows="3" aria-describedby="anchormender-classic-keywords-help">' . esc_textarea( implode( "\n", $keywords ) ) . '</textarea>'
+			. '<p class="description" id="anchormender-classic-keywords-help">' . esc_html__( 'One phrase per line, up to 10. When another post contains one of these exact phrases, Anchormender suggests linking it here with that phrase. “hosting cost” does not match “hosting costs”; add both if you want both.', 'anchormender' ) . '</p>'
+			. '<p><button type="button" class="button" id="anchormender-classic-keywords-save">' . esc_html__( 'Save keywords', 'anchormender' ) . '</button> <span id="anchormender-classic-keywords-msg" role="status"></span></p></div></div>';
 	}
 
 	/**
@@ -95,6 +103,11 @@ class MetaBox {
 					'changed'  => __( 'The text changed while the link was being added. Nothing was changed; try again.', 'anchormender' ),
 					'error'    => __( 'The link could not be added.', 'anchormender' ),
 					'builder'  => __( 'This post is built with a page builder, so Anchormender will not insert links into it.', 'anchormender' ),
+					'keyword'  => __( 'Target keyword', 'anchormender' ),
+					/* translators: 1: number of keywords, 2: maximum. */
+					'count'    => __( '%1$d of %2$d', 'anchormender' ),
+					'saved'    => __( 'Keywords saved.', 'anchormender' ),
+					'tooMany'  => __( 'A post can have at most 10 target keywords.', 'anchormender' ),
 				),
 			)
 		);

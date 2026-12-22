@@ -232,7 +232,8 @@ class BulkController extends BaseController {
 					if ( ! $source || ! current_user_can( 'edit_post', $source->ID ) ) {
 						continue;
 					}
-					$match = $this->matcher->match( (string) $source->post_content, $title_terms, (string) $post->post_title, $lang, (array) $c['shared_terms'] );
+					$keyword = ! empty( $c['keyword'] );
+					$match   = $keyword ? $c['placement'] : $this->matcher->match( (string) $source->post_content, $title_terms, (string) $post->post_title, $lang, (array) $c['shared_terms'] );
 					if ( ! $match || ! $this->reserve( $used, $source->ID, (string) $match['paragraph_hash'], $max_para ) ) {
 						continue;
 					}
@@ -246,6 +247,7 @@ class BulkController extends BaseController {
 						'anchor'         => $match['anchor'],
 						'paragraph_hash' => $match['paragraph_hash'],
 						'generic'        => AnchorQuality::is_generic( $match['anchor'] ),
+						'keyword'        => $keyword,
 					);
 				}
 				continue;
@@ -254,7 +256,8 @@ class BulkController extends BaseController {
 				continue;
 			}
 			foreach ( $this->suggester->suggest( $post, array( 'limit' => $per ) ) as $s ) {
-				$match = $this->matcher->match( (string) $post->post_content, (array) $s['title_terms'], (string) $s['title'], $lang, (array) $s['shared_terms'] );
+				$keyword = ! empty( $s['keyword'] );
+				$match   = $keyword ? $s['placement'] : $this->matcher->match( (string) $post->post_content, (array) $s['title_terms'], (string) $s['title'], $lang, (array) $s['shared_terms'] );
 				if ( ! $match || ! $this->reserve( $used, $id, (string) $match['paragraph_hash'], $max_para ) ) {
 					continue;
 				}
@@ -268,6 +271,7 @@ class BulkController extends BaseController {
 					'anchor'         => $match['anchor'],
 					'paragraph_hash' => $match['paragraph_hash'],
 					'generic'        => AnchorQuality::is_generic( $match['anchor'] ),
+					'keyword'        => $keyword,
 				);
 			}
 		}

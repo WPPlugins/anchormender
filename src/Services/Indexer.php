@@ -8,6 +8,7 @@
 namespace Anchormender\Services;
 
 use Anchormender\Db\DocRepository;
+use Anchormender\Db\KeywordRepository;
 use Anchormender\Db\LinkRepository;
 
 defined( 'ABSPATH' ) || exit;
@@ -55,20 +56,29 @@ class Indexer {
 	private $resolver;
 
 	/**
+	 * Target keywords (removed with the post's index entry).
+	 *
+	 * @var KeywordRepository|null
+	 */
+	private $keywords;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param DocRepository  $docs Docs.
-	 * @param LinkRepository $links Links.
-	 * @param Tokenizer      $tokenizer Tokenizer.
-	 * @param Settings       $settings Settings.
-	 * @param LinkResolver   $resolver Resolver.
+	 * @param DocRepository          $docs Docs.
+	 * @param LinkRepository         $links Links.
+	 * @param Tokenizer              $tokenizer Tokenizer.
+	 * @param Settings               $settings Settings.
+	 * @param LinkResolver           $resolver Resolver.
+	 * @param KeywordRepository|null $keywords Target keywords.
 	 */
-	public function __construct( DocRepository $docs, LinkRepository $links, Tokenizer $tokenizer, Settings $settings, LinkResolver $resolver ) {
+	public function __construct( DocRepository $docs, LinkRepository $links, Tokenizer $tokenizer, Settings $settings, LinkResolver $resolver, ?KeywordRepository $keywords = null ) {
 		$this->docs      = $docs;
 		$this->links     = $links;
 		$this->tokenizer = $tokenizer;
 		$this->settings  = $settings;
 		$this->resolver  = $resolver;
+		$this->keywords  = $keywords;
 	}
 
 	/**
@@ -195,6 +205,9 @@ class Indexer {
 			)
 		);
 		$this->docs->store( $post_id, $lang, $a['title_terms'], $vector, $norm, $a['words'], $hash );
+		if ( $this->keywords ) {
+			$this->keywords->set_lang( $post_id, $lang );
+		}
 		$this->index_links( $post );
 		return true;
 	}
@@ -240,9 +253,15 @@ class Indexer {
 	/**
 	 * Remove a post from the index.
 	 *
+	 * Its target keywords go too when the post no longer exists or was in the index (it stopped being
+	 * eligible); a draft that was never indexed keeps the keywords its editor set before publishing.
+	 *
 	 * @param int $post_id Post.
 	 */
 	public function remove( int $post_id ): void {
+		if ( $this->keywords && ( ! get_post( $post_id ) || null !== $this->docs->find( $post_id ) ) ) {
+			$this->keywords->delete( $post_id );
+		}
 		$this->docs->delete( $post_id );
 		$this->links->remove( $post_id );
 	}

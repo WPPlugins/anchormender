@@ -10,6 +10,7 @@ namespace Anchormender\Rest;
 use Anchormender\Ai\Client;
 use Anchormender\Ai\Prompts\Rerank;
 use Anchormender\Db\DocRepository;
+use Anchormender\Db\KeywordRepository;
 use Anchormender\Db\SkipRepository;
 use Anchormender\Services\AnchorQuality;
 use Anchormender\Services\Builders;
@@ -22,7 +23,8 @@ use Anchormender\Services\Suggester;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * POST /suggest, /suggest/rerank, /insert, /link-content, /skip, /unskip, /link-from, /anchor-check.
+ * POST /suggest, /suggest/rerank, /insert, /link-content, /skip, /unskip, /link-from, /anchor-check;
+ * GET/POST /rules/{post_id} and /keywords/{post_id}.
  */
 class SuggestController extends BaseController {
 
@@ -334,6 +336,115 @@ class SuggestController extends BaseController {
 				),
 			)
 		);
+		$this->register_keyword_routes();
+	}
+
+	/**
+	 * Register GET/POST /keywords/{post_id}.
+	 */
+	private function register_keyword_routes(): void {
+		$this->route(
+			'/keywords/(?P<post_id>\d+)',
+			array(
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'get_keywords' ),
+					'permission_callback' => array( $this, 'permission_edit_post' ),
+				),
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'save_keywords' ),
+					'permission_callback' => array( $this, 'permission_edit_post' ),
+					'args'                => array(
+						'keywords' => array(
+							'type'     => 'array',
+							'required' => true,
+							'items'    => array( 'type' => 'string' ),
+						),
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * GET /keywords/{post_id}: the post's target keywords.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	public function get_keywords( \WP_REST_Request $request ): \WP_REST_Response {
+		return new \WP_REST_Response(
+			array(
+				'keywords' => $this->keyword_repo()->for_post( (int) $request['post_id'] ),
+				'max'      => KeywordRepository::MAX_PHRASES,
+			)
+		);
+	}
+
+	/**
+	 * POST /keywords/{post_id}: replace the post's target keywords.
+	 *
+	 * A phrase outside 2-80 characters, or more than 10 different phrases, is refused with a message
+	 * naming the problem and nothing is saved. Case-insensitive duplicates are dropped silently.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function save_keywords( \WP_REST_Request $request ) {
+		$id    = (int) $request['post_id'];
+		$error = self::keyword_error( (array) $request->get_param( 'keywords' ) );
+		if ( $error ) {
+			return $error;
+		}
+		$this->keyword_repo()->set( $id, (array) $request->get_param( 'keywords' ), Language::of_post( $id ) );
+		return $this->get_keywords( $request );
+	}
+
+	/**
+	 * Why a keyword list cannot be saved, or null when it can.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param array $phrases Phrases as entered.
+	 */
+	public static function keyword_error( array $phrases ): ?\WP_Error {
+		$seen = array();
+		foreach ( $phrases as $phrase ) {
+			$tidy = KeywordRepository::tidy( is_scalar( $phrase ) ? (string) $phrase : '' );
+			if ( '' === $tidy ) {
+				continue;
+			}
+			if ( ! KeywordRepository::valid_length( $tidy ) ) {
+				return new \WP_Error(
+					'anchormender_keyword_length',
+					/* translators: 1: the rejected phrase, 2: minimum characters, 3: maximum characters. */
+					sprintf( __( '“%1$s” cannot be used as a target keyword: a keyword must be %2$d to %3$d characters long.', 'anchormender' ), mb_strimwidth( $tidy, 0, 40, '…', 'UTF-8' ), KeywordRepository::MIN_LENGTH, KeywordRepository::MAX_LENGTH ),
+					array( 'status' => 400 )
+				);
+			}
+			$seen[ KeywordRepository::normalize( $tidy ) ] = true;
+		}
+		if ( count( $seen ) > KeywordRepository::MAX_PHRASES ) {
+			return new \WP_Error(
+				'anchormender_keyword_count',
+				/* translators: %d: maximum number of keywords. */
+				sprintf( __( 'A post can have at most %d target keywords. Remove some and save again.', 'anchormender' ), KeywordRepository::MAX_PHRASES ),
+				array( 'status' => 400 )
+			);
+		}
+		return null;
+	}
+
+	/**
+	 * Keyword repository.
+	 */
+	private function keyword_repo(): KeywordRepository {
+		$repo = \Anchormender\Plugin::instance()->get( KeywordRepository::class );
+		return $repo instanceof KeywordRepository ? $repo : new KeywordRepository();
 	}
 
 	/**
@@ -376,6 +487,12 @@ class SuggestController extends BaseController {
 		$content = (string) $post->post_content;
 		$out     = array();
 		foreach ( $suggestions as $s ) {
+			if ( ! empty( $s['keyword'] ) && ! empty( $s['placement'] ) ) {
+				// Target keyword: the placement is the phrase as it stands in the source.
+				unset( $s['title_terms'] );
+				$out[] = $s;
+				continue;
+			}
 			$match = $this->matcher->match( $content, (array) $s['title_terms'], (string) $s['title'], $lang, (array) $s['shared_terms'] );
 			if ( ! $match ) {
 				$match = array(
@@ -447,12 +564,14 @@ class SuggestController extends BaseController {
 			if ( ! $source || ! current_user_can( 'edit_post', $source->ID ) ) {
 				continue;
 			}
-			$match   = $this->matcher->match( (string) $source->post_content, $title_terms, (string) $post->post_title, $lang, (array) $c['shared_terms'] );
+			$keyword = ! empty( $c['keyword'] );
+			$match   = $keyword ? $c['placement'] : $this->matcher->match( (string) $source->post_content, $title_terms, (string) $post->post_title, $lang, (array) $c['shared_terms'] );
 			$items[] = array(
 				'source_id' => $source->ID,
 				'title'     => $source->post_title,
 				'edit_link' => get_edit_post_link( $source->ID, 'raw' ),
 				'score'     => $c['score'],
+				'keyword'   => $keyword,
 				'placement' => $match ? $match : array(
 					'paragraph_hash' => '',
 					'sentence'       => '',
@@ -525,7 +644,7 @@ class SuggestController extends BaseController {
 		}
 		$items = $this->with_placements( $post, $items );
 		foreach ( $items as &$it ) {
-			if ( '' !== $it['ai_anchor'] && false !== mb_stripos( (string) $post->post_content, $it['ai_anchor'] ) ) {
+			if ( empty( $it['keyword'] ) && '' !== $it['ai_anchor'] && false !== mb_stripos( (string) $post->post_content, $it['ai_anchor'] ) ) {
 				$it['placement']['anchor'] = $it['ai_anchor'];
 			}
 		}

@@ -116,6 +116,12 @@
 			li.className = 'anchormender-classic-item';
 			li.innerHTML = '<strong></strong> <span class="anchormender-score"></span><br><input type="text" class="widefat anchormender-classic-anchor"><br><button type="button" class="button button-small anchormender-ins"></button> <button type="button" class="button-link anchormender-skip"></button>';
 			li.querySelector( 'strong' ).textContent = s.title;
+			if ( s.keyword ) {
+				var pill = document.createElement( 'span' );
+				pill.className = 'anchormender-pill anchormender-pill--keyword';
+				pill.textContent = i18n.keyword;
+				li.querySelector( 'strong' ).after( pill );
+			}
 			li.querySelector( '.anchormender-score' ).textContent = s.score + '%';
 			li.querySelector( 'input' ).value = s.placement.anchor;
 			li.querySelector( 'input' ).setAttribute( 'aria-label', i18n.anchor );
@@ -151,4 +157,60 @@
 	}
 	document.getElementById( 'anchormender-classic-refresh' ).addEventListener( 'click', refresh );
 	refresh();
+
+	// Target keywords: one phrase per line, saved through POST /keywords/{id}.
+	var kwField = document.getElementById( 'anchormender-classic-keywords' );
+	var kwCount = document.getElementById( 'anchormender-classic-keywords-count' );
+	var kwMsg = document.getElementById( 'anchormender-classic-keywords-msg' );
+	var kwSave = document.getElementById( 'anchormender-classic-keywords-save' );
+	var kwMax = 10;
+	function phrases() {
+		var seen = {};
+		return kwField.value.split( /\n/ ).map( function ( p ) {
+			return p.replace( /\s+/g, ' ' ).trim();
+		} ).filter( function ( p ) {
+			var key = p.toLowerCase();
+			if ( ! p || seen[ key ] ) {
+				return false;
+			}
+			seen[ key ] = true;
+			return true;
+		} );
+	}
+	function updateCount() {
+		var n = phrases().length;
+		kwCount.textContent = i18n.count.replace( '%1$d', n ).replace( '%2$d', kwMax );
+		kwCount.className = n > kwMax ? 'anchormender-error' : 'anchormender-muted';
+	}
+	function kwMessage( text, isError ) {
+		kwMsg.textContent = text;
+		kwMsg.className = isError ? 'anchormender-error' : 'anchormender-muted';
+		kwMsg.setAttribute( 'role', isError ? 'alert' : 'status' );
+	}
+	if ( kwField && kwSave ) {
+		kwField.addEventListener( 'input', function () {
+			updateCount();
+			kwMessage( '', false );
+		} );
+		kwSave.addEventListener( 'click', function () {
+			var list = phrases();
+			if ( list.length > kwMax ) {
+				kwMessage( i18n.tooMany, true );
+				return;
+			}
+			kwSave.disabled = true;
+			call( '/keywords/' + postId, { keywords: list } )
+				.then( function ( r ) {
+					kwField.value = ( r.keywords || [] ).join( '\n' );
+					updateCount();
+					kwMessage( i18n.saved, false );
+				} )
+				.catch( function ( e ) {
+					kwMessage( e.message || i18n.error, true );
+				} )
+				.then( function () {
+					kwSave.disabled = false;
+				} );
+		} );
+	}
 } )( jQuery );

@@ -280,7 +280,7 @@ class Inserter {
 				continue;
 			}
 			$new = preg_replace_callback(
-				'/(?<![\p{L}\p{N}])(' . $quoted . ')(?![\p{L}\p{N}])/iu',
+				'/(?<![\p{L}\p{N}\p{M}])(' . $quoted . ')(?![\p{L}\p{N}\p{M}])/iu',
 				static function ( $m ) use ( $url ) {
 					return '<a href="' . esc_url( $url ) . '">' . $m[1] . '</a>';
 				},

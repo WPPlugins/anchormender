@@ -43,7 +43,7 @@ if ( $anchormender_keep ) {
 	return;
 }
 
-foreach ( array( 'docs', 'terms', 'postings', 'links', 'skips', 'bulk_jobs', 'ai_usage' ) as $anchormender_table ) {
+foreach ( array( 'docs', 'terms', 'postings', 'links', 'skips', 'bulk_jobs', 'ai_usage', 'keywords' ) as $anchormender_table ) {
 	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'anchormender_' . $anchormender_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 }
 foreach ( array( 'anchormender_settings', 'anchormender_db_version', 'anchormender_ai_key', 'anchormender_activated_at', 'anchormender_audit_results', 'anchormender_audit_last' ) as $anchormender_option ) {

@@ -97,6 +97,14 @@ class SettingsController extends BaseController {
 			);
 		}
 		$all['available_taxonomies'] = $taxes;
+		// Target keywords: past the scan limit only the newest posts' phrases are used; the screen says so.
+		$most            = ( new \Anchormender\Db\KeywordRepository() )->max_per_lang();
+		$limit           = \Anchormender\Services\KeywordMatcher::scan_limit();
+		$all['keywords'] = array(
+			'max_phrases' => $most,
+			'scan_limit'  => $limit,
+			'over_limit'  => $most > $limit,
+		);
 		return $all;
 	}
 
